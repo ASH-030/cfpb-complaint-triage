@@ -1,0 +1,9 @@
+{
+  "date_field": "Date received",
+  "backfill_start_inclusive": "2026-01-01",
+  "backfill_end_exclusive": "2026-12-01",
+  "products": [
+    "Credit card",
+    "Checking or savings account"
+  ]
+}

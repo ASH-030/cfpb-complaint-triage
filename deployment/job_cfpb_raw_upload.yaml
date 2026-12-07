@@ -1,0 +1,45 @@
+resources:
+  jobs:
+    job_cfpb_raw_upload:
+      name: job_cfpb_raw_upload
+      tasks:
+        - task_key: raw_upload
+          notebook_task:
+            notebook_path: /Workspace/Shared/cfpb/cfpb_raw_upload
+            source: WORKSPACE
+        - task_key: transform
+          depends_on:
+            - task_key: raw_upload
+          notebook_task:
+            notebook_path: /Workspace/Shared/cfpb/cfpb_transform
+            base_parameters:
+              manifest_path: "{{tasks.raw_upload.values.manifest_path}}"
+            source: WORKSPACE
+        - task_key: snowflake_merge_audit
+          depends_on:
+            - task_key: transform
+          notebook_task:
+            notebook_path: /Workspace/Shared/cfpb/cfpb_merge_audit
+            base_parameters:
+              batch_id: "{{tasks.transform.values.batch_id}}"
+              attempt_id: "{{tasks.transform.values.attempt_id}}"
+              input_count: "{{tasks.transform.values.input_count}}"
+              staged_count: "{{tasks.transform.values.staged_count}}"
+              rejected_count: "{{tasks.transform.values.rejected_count}}"
+              duplicate_count: "{{tasks.transform.values.duplicate_count}}"
+              coverage_product: "{{tasks.transform.values.coverage_product}}"
+              coverage_date_min: "{{tasks.transform.values.coverage_date_min}}"
+              coverage_date_max: "{{tasks.transform.values.coverage_date_max}}"
+            source: WORKSPACE
+      queue:
+        enabled: true
+      parameters:
+        - name: product
+          default: Checking or savings account
+        - name: run_date_utc
+          default: ""
+        - name: date_min
+          default: ""
+        - name: date_max
+          default: ""
+      performance_target: PERFORMANCE_OPTIMIZED

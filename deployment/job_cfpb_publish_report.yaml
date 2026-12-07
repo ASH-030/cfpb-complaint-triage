@@ -1,0 +1,12 @@
+resources:
+  jobs:
+    job_cfpb_publish_report:
+      name: job_cfpb_publish_report
+      tasks:
+        - task_key: publish_views_reports
+          notebook_task:
+            notebook_path: /Workspace/Shared/cfpb/cfpb_publish_report
+            source: WORKSPACE
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED

@@ -1,0 +1,196 @@
+{
+  "$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "factoryName": {
+      "type": "string",
+      "metadata": "Data Factory name"
+    },
+    "workspaceUrl": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure Databricks workspace base URL, without a query string."
+      }
+    },
+    "workspaceResourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "Resource ID of the Azure Databricks workspace."
+      }
+    },
+    "ingestionJobId": {
+      "type": "string",
+      "metadata": {
+        "description": "Databricks job ID for job_cfpb_raw_upload."
+      }
+    },
+    "publishJobId": {
+      "type": "string",
+      "metadata": {
+        "description": "Databricks job ID for job_cfpb_publish_report."
+      }
+    },
+    "triggerStartTime": {
+      "type": "string",
+      "metadata": {
+        "description": "Start time in India Standard Time, without a timezone suffix."
+      }
+    }
+  },
+  "variables": {
+    "factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+  },
+  "resources": [
+    {
+      "name": "[concat(parameters('factoryName'), '/trg_cfpb_daily_8am_ist')]",
+      "type": "Microsoft.DataFactory/factories/triggers",
+      "apiVersion": "2018-06-01",
+      "properties": {
+        "annotations": [],
+        "runtimeState": "Stopped",
+        "pipelines": [
+          {
+            "pipelineReference": {
+              "referenceName": "pl_cfpb_daily",
+              "type": "PipelineReference"
+            },
+            "parameters": {}
+          }
+        ],
+        "type": "ScheduleTrigger",
+        "typeProperties": {
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "startTime": "[parameters('triggerStartTime')]",
+            "timeZone": "India Standard Time",
+            "schedule": {
+              "minutes": [
+                0
+              ],
+              "hours": [
+                8
+              ]
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[concat(variables('factoryId'), '/pipelines/pl_cfpb_daily')]"
+      ]
+    },
+    {
+      "name": "[concat(parameters('factoryName'), '/ls_cfpb_databricks')]",
+      "type": "Microsoft.DataFactory/factories/linkedServices",
+      "apiVersion": "2018-06-01",
+      "properties": {
+        "annotations": [],
+        "type": "AzureDatabricks",
+        "typeProperties": {
+          "domain": "[parameters('workspaceUrl')]",
+          "authentication": "MSI",
+          "workspaceResourceId": "[parameters('workspaceResourceId')]"
+        }
+      },
+      "dependsOn": []
+    },
+    {
+      "name": "[concat(parameters('factoryName'), '/pl_cfpb_daily')]",
+      "type": "Microsoft.DataFactory/factories/pipelines",
+      "apiVersion": "2018-06-01",
+      "properties": {
+        "activities": [
+          {
+            "name": "cfpb_for_each",
+            "type": "ForEach",
+            "dependsOn": [],
+            "userProperties": [],
+            "typeProperties": {
+              "items": {
+                "value": "@pipeline().parameters.products",
+                "type": "Expression"
+              },
+              "isSequential": true,
+              "activities": [
+                {
+                  "name": "Fetch_CFPB_For_Product",
+                  "type": "DatabricksJob",
+                  "dependsOn": [],
+                  "policy": {
+                    "timeout": "0.00:30:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                  },
+                  "userProperties": [],
+                  "typeProperties": {
+                    "jobId": "[parameters('ingestionJobId')]",
+                    "jobParameters": {
+                      "product": {
+                        "value": "@item()",
+                        "type": "Expression"
+                      },
+                      "run_date_utc": {
+                        "value": "@formatDateTime(pipeline().TriggerTime, 'yyyy-MM-dd')",
+                        "type": "Expression"
+                      }
+                    }
+                  },
+                  "linkedServiceName": {
+                    "referenceName": "ls_cfpb_databricks",
+                    "type": "LinkedServiceReference"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "Publish_Reports_Views",
+            "type": "DatabricksJob",
+            "dependsOn": [
+              {
+                "activity": "cfpb_for_each",
+                "dependencyConditions": [
+                  "Succeeded"
+                ]
+              }
+            ],
+            "policy": {
+              "timeout": "0.12:00:00",
+              "retry": 0,
+              "retryIntervalInSeconds": 30,
+              "secureOutput": false,
+              "secureInput": false
+            },
+            "userProperties": [],
+            "typeProperties": {
+              "jobId": "[parameters('publishJobId')]"
+            },
+            "linkedServiceName": {
+              "referenceName": "ls_cfpb_databricks",
+              "type": "LinkedServiceReference"
+            }
+          }
+        ],
+        "concurrency": 1,
+        "policy": {
+          "elapsedTimeMetric": {}
+        },
+        "parameters": {
+          "products": {
+            "type": "array",
+            "defaultValue": [
+              "Credit card",
+              "Checking or savings account"
+            ]
+          }
+        },
+        "annotations": []
+      },
+      "dependsOn": [
+        "[concat(variables('factoryId'), '/linkedServices/ls_cfpb_databricks')]"
+      ]
+    }
+  ]
+}

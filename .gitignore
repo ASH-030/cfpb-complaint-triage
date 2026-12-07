@@ -6,3 +6,7 @@ __pycache__/
 pytest_cache/
 data/
 !.env.example
+venv/
+*.p8
+*.pem
+dashboards/report.json.tmp

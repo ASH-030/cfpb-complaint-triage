@@ -1,0 +1,17 @@
+{
+  "batch_id": "cfpb-example",
+  "attempt_id": "fixture-001",
+  "source_mode": "api",
+  "product": "Credit card",
+  "date_min": "2026-09-01",
+  "date_max": "2026-09-01",
+  "record_count": 1,
+  "page_count": 1,
+  "pages": [
+    {
+      "path": "abfss://raw@YOUR_STORAGE_ACCOUNT.dfs.core.windows.net/examples/page-001.json",
+      "record_count": 1,
+      "sha256": "ab6fcd6788e4db67115d64ea3d3a742fe1a2f17e99602ac569f9c29d221dd92c"
+    }
+  ]
+}

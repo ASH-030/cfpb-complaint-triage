@@ -1,0 +1,36 @@
+{
+  "hits": {
+    "total": {
+      "value": 1,
+      "relation": "eq"
+    },
+    "hits": [
+      {
+        "_index": "complaint-public-v1",
+        "_id": "10000001",
+        "_score": null,
+        "_source": {
+          "date_received": "2026-09-01T12:00:00.000Z",
+          "product": "Credit card",
+          "sub_product": "General-purpose credit card or charge card",
+          "issue": "Problem with a purchase shown on your statement",
+          "sub_issue": null,
+          "company_public_response": null,
+          "company": "Example Card Company",
+          "state": "CA",
+          "zip_code": "09000",
+          "tags": null,
+          "submitted_via": "Web",
+          "date_sent_to_company": "2026-09-02T00:00:00.000Z",
+          "company_response": "Closed with explanation",
+          "timely": "Yes",
+          "complaint_id": "10000001"
+        },
+        "sort": [
+          1788264000000,
+          "10000001"
+        ]
+      }
+    ]
+  }
+}

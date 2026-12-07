@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weekly Complaint Review</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="https://cdn.plot.ly/plotly-4.1.1.min.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <div>
+        <a class="source" href="https://www.consumerfinance.gov/data-research/consumer-complaints/" target="_blank" rel="noopener noreferrer">CFPB Consumer Complaint Database</a>
+        <h1>Weekly Complaint Review</h1>
+      </div>
+      <div class="freshness">
+        <span>Last exported</span>
+        <time id="report-time">Loading…</time>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="flow" aria-label="Review steps">
+      <ol>
+        <li><a href="#review-queue" aria-current="step">Pick a flag</a></li>
+        <li><a href="#comparison">Compare with expected</a></li>
+        <li><a href="#trend">Check the trend</a></li>
+        <li><a href="#evidence">Review complaints</a></li>
+      </ol>
+    </nav>
+
+    <div class="filters" aria-label="Report filters">
+      <label for="product">Product
+        <select id="product" disabled><option value="">All products</option></select>
+      </label>
+      <label for="issue">Issue
+        <select id="issue" disabled><option value="">All issues</option></select>
+      </label>
+      <button id="reset-filters" class="text-button" type="button" disabled>Clear filters</button>
+    </div>
+    <p id="load-status" class="notice" role="status">Loading the report…</p>
+
+    <div id="workspace" class="workspace" hidden>
+      <section id="review-queue" class="panel queue" aria-labelledby="queue-title">
+        <header class="panel-heading">
+          <h2 id="queue-title">Review queue</h2>
+          <span id="flag-count" class="counter"></span>
+        </header>
+        <div id="queue-list"></div>
+      </section>
+
+      <div class="detail">
+        <section id="comparison" class="panel comparison" aria-labelledby="detail-title">
+          <header class="panel-heading detail-heading">
+            <div>
+              <p id="detail-context" class="context"></p>
+              <h2 id="detail-title" tabindex="-1">Observed vs. expected</h2>
+            </div>
+          </header>
+          <div id="comparison-content"></div>
+        </section>
+        <section id="trend" class="panel" aria-labelledby="trend-title">
+          <header class="panel-heading trend-heading">
+            <div>
+              <h2 id="trend-title">Weekly trend</h2>
+              <p id="trend-context" class="context"></p>
+            </div>
+            <div class="metric-toggle" role="group" aria-label="Trend metric">
+              <button type="button" data-metric="volume" aria-pressed="true">Volume</button>
+              <button type="button" data-metric="timely" aria-pressed="false">Timely rate</button>
+            </div>
+          </header>
+          <div id="trend-frame" class="trend-frame">
+            <div id="trend-chart" aria-label="Weekly complaint trend"></div>
+          </div>
+          <div id="chart-legend" class="chart-legend" aria-label="Chart legend" hidden></div>
+        </section>
+        <section id="evidence" class="panel" aria-labelledby="evidence-title">
+          <header class="panel-heading">
+            <h2 id="evidence-title">Complaint evidence</h2>
+            <span id="evidence-count" class="counter"></span>
+          </header>
+          <div id="evidence-content"></div>
+          <div id="pagination" class="pagination" hidden>
+            <button id="previous-page" type="button">Previous</button>
+            <span id="page-label" aria-live="polite"></span>
+            <button id="next-page" type="button">Next</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
