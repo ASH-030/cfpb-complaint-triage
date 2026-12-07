@@ -1,0 +1,40 @@
+name: Deploy CFPB dashboard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dashboards/index.html'
+      - 'dashboards/styles.css'
+      - 'dashboards/app.js'
+      - 'dashboards/report.json'
+      - '.github/workflows/deploy-dashboard.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Collect dashboard files
+        run: |
+          mkdir -p _site
+          cp dashboards/{index.html,styles.css,app.js,report.json} _site/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
