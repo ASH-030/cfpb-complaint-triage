@@ -2,7 +2,7 @@
 
 **A dashboard for deciding which consumer complaint trends deserve a closer look.** Track two products from the U.S. Consumer Financial Protection Bureau’s public data, compare each week with recent history, and drill down to the complaints behind a flag.
 
-[Try it locally](#try-it-locally) · [See how it works](#how-a-complaint-reaches-the-dashboard) · [Rebuild the project](docs/replicate.md)
+[Open the live dashboard](https://ash-030.github.io/cfpb-complaint-triage/) · [Try it locally](#try-it-locally) · [See how it works](#how-a-complaint-reaches-the-dashboard) · [Rebuild the project](docs/replicate.md)
 
 ## One case, from flag to evidence
 
@@ -28,16 +28,16 @@ Choose a flagged week, switch between **Volume** and **Timely rate**, and scroll
 
 ## How a complaint reaches the dashboard
 
-![Architecture diagram showing CFPB data moving through Azure, Databricks, Snowflake, and the planned GitHub Pages site](image-1.png)
+![Architecture diagram showing CFPB data moving through Azure, Databricks, Snowflake, and the GitHub Pages dashboard](image-1.png)
 
 | Stage | What happens |
 | --- | --- |
 | **Collect** | A historical CSV seeds the dataset. Each daily API run fetches seven complete UTC dates for **Credit card** and **Checking or savings account**. The overlapping window lets the pipeline pick up records published after an earlier fetch. |
 | **Preserve and prepare** | Azure stores the original JSON pages. A manifest lists the files and counts for each run. Databricks reads those files, checks the complaint IDs, and stages the cleaned rows. |
 | **Merge and measure** | Snowflake keeps the current row for each complaint ID. The merge and its audit record commit together. Weekly SQL views compare complaint volume and timely response rates against the prior four eligible weeks. |
-| **Publish** | Azure Data Factory runs the two product jobs at **8 a.m. IST**. After both succeed, the publishing job saves the queue, trend, and evidence together under one report ID. A separate Python exporter turns that report into the JSON used by the dashboard. |
+| **Publish** | Azure Data Factory starts each day's work at **8 a.m. India Standard Time**. After both products finish, Snowflake saves the flags, trends, and complaint records together. GitHub Actions reads that report and updates the public dashboard. |
 
-**Where the project stands.** The daily Azure-to-Snowflake flow is running and the dashboard works locally. The architecture diagram shows the planned GitHub Pages destination. Hosting and automatic refresh of the public dashboard are tracked in the [project review checklist](docs/review-before-publishing.md).
+The public dashboard is live. In the December 8, 2026 test, Azure Data Factory started GitHub Actions, and the report published to the site matched the one exported from Snowflake. The next scheduled run is the final check that the full process starts on its own. [View the test run](https://github.com/ASH-030/cfpb-complaint-triage/actions/runs/47989777532)
 
 ## Explore the repository
 

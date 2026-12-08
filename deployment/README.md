@@ -1,6 +1,6 @@
 # Job and schedule setup
 
-This folder contains the settings that tie the notebooks together. The original Azure export and screenshots with account or run details are kept locally under the ignored `data/project-exports/` folder.
+Use this guide to recreate the Databricks jobs, schedule them in Azure Data Factory, and publish the report to GitHub Pages.
 
 ## Databricks
 
@@ -33,11 +33,11 @@ Back in Snowflake, check the batch audit and current report ID for the run. If o
 
 ## Refresh GitHub Pages after publication
 
-The Pages workflow exports the current Snowflake report before it packages the site. The deployment uploads the new JSON as part of the Pages artifact. It does not make a Git commit. A failed export stops the deployment and leaves the previously published site available.
+The Pages workflow exports the current Snowflake report before it packages the site. The deployment publishes the fresh report directly to the website. A failed export stops the deployment and leaves the previously published site available.
 
 1. Add three GitHub **Actions repository secrets**. Use `SNOWFLAKE_ACCOUNT` for the account identifier, `SNOWFLAKE_PRIVATE_KEY` for the full encrypted PEM contents of the **dashboard exporter** key, and `SNOWFLAKE_PRIVATE_KEY_PASSPHRASE` for that key's passphrase. The runner creates a temporary key file for the connect call.
 2. Push the workflow and exporter changes to `main`. In **Actions → Deploy CFPB dashboard**, check the push run or use **Run workflow**. The **Export current Snowflake report** step prints the report ID and counts. Compare that ID with your site's `report.json` before wiring up the ADF trigger.
-3. In GitHub, create a **fine-grained personal access token** for this repository only. Give it **Actions: Read and write**. Save the token in Azure Key Vault as `github-pages-dispatch`. Give the ADF managed identity access to read this secret. This is the credential ADF uses to start GitHub Actions. The Snowflake exporter credentials remain in GitHub Actions. [GitHub workflow dispatch API](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event) · [Using Key Vault secrets from ADF](https://learn.microsoft.com/en-us/azure/data-factory/how-to-use-azure-key-vault-secrets-pipeline-activities)
+3. In GitHub, create a **fine-grained personal access token** for this repository only. Set **Repository access** to **Only select repositories**, choose the dashboard repository, and grant **Actions** write access. Save the token in Azure Key Vault as `github-pages-dispatch`. Give the ADF managed identity access to read this secret. This is the credential ADF uses to start GitHub Actions. The Snowflake exporter credentials remain in GitHub Actions. [GitHub workflow dispatch API](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event) · [Using Key Vault secrets from ADF](https://learn.microsoft.com/en-us/azure/data-factory/how-to-use-azure-key-vault-secrets-pipeline-activities)
 4. In the ADF outer pipeline, add a Web activity called `Read_GitHub_Dispatch_Token` on the **Succeeded** output of `Publish_Reports_Views`. Use `GET` to `https://<your-vault>.vault.azure.net/secrets/github-pages-dispatch?api-version=7.5`. Select **System Assigned Managed Identity**, resource `https://vault.azure.net`, and turn on **Secure output**.
 5. Add another Web activity called `Refresh_GitHub_Pages` on the success output of the token activity. Turn on **Secure input** and use the settings below.
 
@@ -53,3 +53,5 @@ The Pages workflow exports the current Snowflake report before it packages the s
 | Body | `{"ref":"main"}` |
 
 Publish the ADF changes and use **Trigger now** for a test. Check that ADF reaches the dispatch activity and that the GitHub Actions deployment succeeds. Finally, after the next scheduled run, compare the live `report.json` report ID with the report ID in Snowflake. A successful dispatch confirms GitHub accepted the request. The GitHub run shows whether the export and Pages deployment finished.
+
+The December 8, 2026 manual test started the workflow from ADF. The report ID exported by GitHub Actions matched the public report. [Successful test run](https://github.com/ASH-030/cfpb-complaint-triage/actions/runs/47989777532)

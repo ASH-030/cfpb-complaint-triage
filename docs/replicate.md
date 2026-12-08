@@ -73,9 +73,9 @@ For a quick look at what the transform reads, see the [sample manifest and API p
 
 [ADF Databricks job activity](https://learn.microsoft.com/en-us/azure/data-factory/transform-data-databricks-job) · [ADF schedule triggers](https://learn.microsoft.com/en-us/azure/data-factory/how-to-create-schedule-trigger)
 
-## 7. Export the report and serve it
+## 7. Put the dashboard online
 
-1. Place the exporter's private key at `~/.snowflake/cfpb-exporter/exporter_key.p8`. If you use another local path, update `key_path` in the exporter.
+1. Place the exporter's private key at `~/.snowflake/cfpb-exporter/exporter_key.p8`. To use a different location, set `SNOWFLAKE_PRIVATE_KEY_FILE` to the file's path.
 2. In a Python environment where the Snowflake connector is supported, install it and set your Snowflake account. From the repo root, run:
 
    ```powershell
@@ -84,9 +84,10 @@ For a quick look at what the transform reads, see the [sample manifest and API p
    python dashboards/exporter.py
    ```
 
-3. Enter the exporter key passphrase when asked. The exporter reads the current report ID and writes the queue, trend, and evidence together to `dashboards/report.json`. Compare the ID and one visible metric with [08_review_checks.sql](../sql/08_review_checks.sql).
-4. To publish, configure GitHub Pages to use **GitHub Actions** on a Pages-enabled repository and deploy the four static files. The [workflow in this project](../.github/workflows/deploy-dashboard.yml) already packages those files. The original project repository is private and its current plan blocked Pages. The public deployment decision is listed in [items to revisit](review-before-publishing.md).
+3. Enter the exporter key passphrase when asked. The exporter also accepts it through `SNOWFLAKE_PRIVATE_KEY_PASSPHRASE`. The exporter reads the current report ID and writes the queue, trend, and evidence together to `dashboards/report.json`. Compare the ID and one visible metric with [08_review_checks.sql](../sql/08_review_checks.sql).
+4. In your GitHub repository, set **Settings → Pages → Source** to **GitHub Actions**. Follow the deployment guide to add the Snowflake settings as GitHub secrets. The [workflow](../.github/workflows/deploy-dashboard.yml) exports the current Snowflake report and publishes the dashboard files. [Publish the dashboard](../deployment/README.md#refresh-github-pages-after-publication)
+5. Add the two ADF Web activities after Snowflake publication succeeds. The first reads the GitHub token from Key Vault. The second uses it to start the GitHub workflow. [Configure the two activities](../deployment/README.md#refresh-github-pages-after-publication)
 
-**Check both refreshes.** ADF publishes a new Snowflake snapshot each day. The current exporter is run separately, and the Pages workflow publishes when the exported file is pushed. The hosted dashboard will show fresher data once the export and deployment steps are connected to the daily run.
+Run the pipeline manually once. Compare the report ID printed in GitHub Actions with the one in the site's `report.json`. Repeat that check after the next scheduled run. [Open this project's live dashboard](https://ash-030.github.io/cfpb-complaint-triage/)
 
 [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
