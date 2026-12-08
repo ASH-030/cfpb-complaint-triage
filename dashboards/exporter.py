@@ -10,7 +10,11 @@ from decimal import Decimal
 
 from snowflake.connector import DictCursor
 
-key_path = Path.home() / ".snowflake" / "cfpb-exporter" / "exporter_key.p8"
+default_key_path = Path.home() / ".snowflake" / "cfpb-exporter" / "exporter_key.p8"
+key_path = Path(environ.get("SNOWFLAKE_PRIVATE_KEY_FILE", str(default_key_path))).expanduser()
+key_passphrase = environ.get("SNOWFLAKE_PRIVATE_KEY_PASSPHRASE")
+if key_passphrase is None:
+    key_passphrase = getpass("Exporter key passphrase: ")
 
 connection = snowflake.connector.connect(
     account=environ["SNOWFLAKE_ACCOUNT"],
@@ -18,7 +22,7 @@ connection = snowflake.connector.connect(
     role="CFPB_PUBLISHER",
     authenticator="SNOWFLAKE_JWT",
     private_key_file=str(key_path),
-    private_key_password=getpass("Exporter key passphrase: "),
+    private_key_password=key_passphrase,
     warehouse="CFPB_WH",
     database="CFPB_TRIAGE",
     schema="REPORTING",
